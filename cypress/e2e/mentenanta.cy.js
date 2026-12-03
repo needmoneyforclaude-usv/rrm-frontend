@@ -1,18 +1,6 @@
-/**
- * NEED-65: adminul seteaza o perioada de mentenanta peste o rezervare
- * confirmata, iar rezervarea trebuie sa fie anulata automat.
- *
- * Datele de test: utilizatorii din RRM.sql (parola 1234).
- */
-
 const RESOURCE_NAME = 'Statie de lucru RTX 4090';
 const REASON = 'Test Cypress mentenanta';
 
-/**
- * Un slot liber dintr-o zi lucratoare de peste cateva saptamani, ca testul
- * sa nu se loveasca de rezervarile existente.
- * @return {{day: string, start: string, end: string}}
- */
 function futureSlot() {
   const date = new Date();
   date.setDate(date.getDate() + 21 + Math.floor(Math.random() * 60));
@@ -33,13 +21,13 @@ function futureSlot() {
   };
 }
 
-/**
- * @param {string} email
- * @return {!Cypress.Chainable<string>} tokenul JWT
- */
 function apiLogin(email) {
   return cy.request('POST', '/api/auth/login', {email, password: '1234'})
       .its('body.token');
+}
+
+function authHeader(token) {
+  return {Authorization: `Bearer ${token}`};
 }
 
 describe('Mentenanta resurselor (admin)', () => {
@@ -53,39 +41,39 @@ describe('Mentenanta resurselor (admin)', () => {
       expect(resource, 'resursa de test').to.exist;
     });
 
-    // Team Lead-ul Ion rezerva si confirma resursa pe slotul ales
     apiLogin('ion@usv.ro').then((token) => {
-      const auth = {Authorization: `Bearer ${token}`};
       cy.request({
         method: 'POST',
         url: '/api/reservations',
-        headers: auth,
+        headers: authHeader(token),
         body: {
           resource_id: resource.id,
           start_time: slot.start,
           end_time: slot.end,
+          purpose: 'Rezervare pentru testul Cypress',
         },
       }).then(({body}) => {
         reservationId = body.id;
-        cy.request({
-          method: 'POST',
-          url: `/api/reservations/${reservationId}/confirm`,
-          headers: auth,
-          body: {purpose: 'Rezervare pentru testul Cypress'},
-        }).its('body.status').should('eq', 'CONFIRMED');
+        expect(body.status).to.eq('PENDING');
       });
+    });
+
+    apiLogin('admin@usv.ro').then((token) => {
+      cy.request({
+        method: 'POST',
+        url: `/api/reservations/${reservationId}/approve`,
+        headers: authHeader(token),
+      }).its('body.status').should('eq', 'CONFIRMED');
     });
   });
 
   after(() => {
-    // stergem perioada de mentenanta creata de test
     apiLogin('admin@usv.ro').then((token) => {
-      const auth = {Authorization: `Bearer ${token}`};
       cy.request({url: `/api/resources/${resource.id}/maintenance`,
-        headers: auth}).then(({body}) => {
+        headers: authHeader(token)}).then(({body}) => {
         body.filter((m) => m.reason === REASON).forEach((m) => {
           cy.request({method: 'DELETE', url: `/api/maintenance/${m.id}`,
-            headers: auth});
+            headers: authHeader(token)});
         });
       });
     });
@@ -107,19 +95,16 @@ describe('Mentenanta resurselor (admin)', () => {
       cy.get('input[type=datetime-local]').eq(0).type(`${slot.day}T08:00`);
       cy.get('input[type=datetime-local]').eq(1).type(`${slot.day}T20:00`);
       cy.get('input[type=text]').type(REASON);
-
-      // dialogul arata rezervarea care va fi anulata
       cy.get('.affected-warning').should('contain', '1');
       cy.contains('button', 'Salveaza si anuleaza').click();
     });
 
     cy.get('.dialog').should('not.exist');
 
-    // rezervarea a fost anulata in backend
     apiLogin('admin@usv.ro').then((token) => {
       cy.request({
         url: `/api/reservations/${reservationId}`,
-        headers: {Authorization: `Bearer ${token}`},
+        headers: authHeader(token),
       }).its('body.status').should('eq', 'CANCELLED');
     });
   });
