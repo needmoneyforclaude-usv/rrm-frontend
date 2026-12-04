@@ -7,6 +7,7 @@ import AdminRequestsPage from './pages/AdminRequestsPage.jsx';
 import AdminReservationsPage from './pages/AdminReservationsPage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import ResourceDetailsPage from './pages/ResourceDetailsPage.jsx';
 import SignUpPage from './pages/SignUpPage.jsx';
 import TeamReservationsPage from './pages/TeamReservationsPage.jsx';
@@ -24,6 +25,7 @@ export default function App() {
             element={<ResourceDetailsPage />}
           />
           <Route path="/reservations" element={<TeamReservationsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/calendar" element={<AdminCalendarPage />} />
           <Route path="/admin/requests" element={<AdminRequestsPage />} />
