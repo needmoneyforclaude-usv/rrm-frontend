@@ -1,4 +1,4 @@
-import {Navigate, NavLink, Outlet} from 'react-router-dom';
+import {Link, Navigate, NavLink, Outlet} from 'react-router-dom';
 import {clearToken, getToken} from '../api/client.js';
 import {useCurrentUser} from '../hooks/useCurrentUser.js';
 import NotificationsPanel from './NotificationsPanel.jsx';
@@ -34,10 +34,10 @@ export default function Layout() {
           <div className="topbar-right">
             {user && <NotificationsPanel />}
             {user && (
-              <span className="avatar" title={
+              <Link to="/profile" className="avatar" title={
                 `${user.name} (${ROLE_LABELS[user.role] || user.role})`}>
                 {initials(user.name)}
-              </span>
+              </Link>
             )}
           </div>
         </div>
@@ -63,6 +63,7 @@ export default function Layout() {
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin/maintenance">Gestionare resurse</NavLink>
           )}
+          <NavLink to="/profile">Profilul meu</NavLink>
           <button type="button" className="sidebar-link"
             onClick={handleLogout}>
             Deconectare
