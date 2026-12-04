@@ -1028,3 +1028,9 @@ h3 {
 .text-warning {
   color: var(--color-warning);
 }
+
+.price-old {
+  margin-right: 8px;
+  color: var(--color-muted);
+  font-weight: 400;
+}

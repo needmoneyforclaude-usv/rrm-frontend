@@ -58,6 +58,7 @@ export default function ReservationDialog({resource, interval, user, onClose,
   const end = new Date(interval.end_time);
   const hours = (end - start) / 3600000;
   const years = affiliationYears(user.affiliation_date);
+  const hasDiscount = quote != null && quote.discount > 0;
 
   return (
     <div className="dialog-backdrop">
@@ -96,16 +97,23 @@ export default function ReservationDialog({resource, interval, user, onClose,
               <span>Pret de baza</span>
               <span>{formatPrice(quote.price)}</span>
             </div>
-            <div>
-              <span>Reducere loyalty ({years} ani)</span>
-              <span>
-                &minus;{formatPrice(quote.price - quote.final_price)}{' '}
-                ({quote.discount}%)
-              </span>
-            </div>
+            {hasDiscount && (
+              <div>
+                <span>Reducere loyalty ({years} ani)</span>
+                <span>
+                  &minus;{formatPrice(quote.price - quote.final_price)}{' '}
+                  ({quote.discount}%)
+                </span>
+              </div>
+            )}
             <div className="price-total">
               <span>Total</span>
-              <span>{formatPrice(quote.final_price)}</span>
+              <span>
+                {hasDiscount && (
+                  <s className="price-old">{formatPrice(quote.price)}</s>
+                )}
+                {formatPrice(quote.final_price)}
+              </span>
             </div>
           </div>
         )}
