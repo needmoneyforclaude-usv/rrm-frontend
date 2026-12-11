@@ -11,5 +11,9 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8000',
       '/static': 'http://127.0.0.1:8000',
     },
+    // serverul de dezvoltare nu serveste folderul .git (NEED-87, gasit cu ZAP)
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**'],
+    },
   },
 });
