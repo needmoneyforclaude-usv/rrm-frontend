@@ -1029,6 +1029,12 @@ h3 {
   color: var(--color-warning);
 }
 
+.price-old {
+  margin-right: 8px;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
