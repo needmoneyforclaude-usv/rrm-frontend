@@ -1,0 +1,56 @@
+[
+  {
+    "nume": "rezervare confirmata acoperita complet",
+    "resursa": "Statie de lucru RTX 4090",
+    "rezervari": [
+      {"lead": "ion@usv.ro", "start": "10:00", "end": "12:00", "aprobata": true}
+    ],
+    "mentenanta": {"start": "08:00", "end": "20:00"},
+    "asteptat": {"afectate": 1, "stari": ["CANCELLED"]}
+  },
+  {
+    "nume": "doua echipe in aceeasi zi",
+    "resursa": "Sala C105",
+    "rezervari": [
+      {"lead": "ion@usv.ro", "start": "08:00", "end": "10:00", "aprobata": true},
+      {"lead": "maria@usv.ro", "start": "14:00", "end": "16:00", "aprobata": true}
+    ],
+    "mentenanta": {"start": "08:00", "end": "20:00"},
+    "asteptat": {"afectate": 2, "stari": ["CANCELLED", "CANCELLED"]}
+  },
+  {
+    "nume": "interval fara suprapunere",
+    "resursa": "Brat robotic UR5",
+    "rezervari": [
+      {"lead": "ion@usv.ro", "start": "14:00", "end": "16:00", "aprobata": true}
+    ],
+    "mentenanta": {"start": "08:00", "end": "12:00"},
+    "asteptat": {"afectate": 0, "stari": ["CONFIRMED"]}
+  },
+  {
+    "nume": "suprapunere partiala",
+    "resursa": "Cluster USV",
+    "rezervari": [
+      {"lead": "maria@usv.ro", "start": "10:00", "end": "12:00", "aprobata": true},
+      {"lead": "ion@usv.ro", "start": "16:00", "end": "18:00", "aprobata": true}
+    ],
+    "mentenanta": {"start": "11:00", "end": "13:00"},
+    "asteptat": {"afectate": 1, "stari": ["CANCELLED", "CONFIRMED"]}
+  },
+  {
+    "nume": "cerere inca neaprobata",
+    "resursa": "Robot mobil TurtleBot 4",
+    "rezervari": [
+      {"lead": "ion@usv.ro", "start": "12:00", "end": "14:00", "aprobata": false}
+    ],
+    "mentenanta": {"start": "12:00", "end": "14:00"},
+    "asteptat": {"afectate": 1, "stari": ["CANCELLED"]}
+  },
+  {
+    "nume": "interval invalid (sfarsit inainte de inceput)",
+    "resursa": "Sala C204",
+    "rezervari": [],
+    "mentenanta": {"start": "14:00", "end": "10:00"},
+    "asteptat": {"invalid": true}
+  }
+]
