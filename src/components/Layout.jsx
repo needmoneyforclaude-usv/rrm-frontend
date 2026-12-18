@@ -1,4 +1,11 @@
-import {Link, Navigate, NavLink, Outlet} from 'react-router-dom';
+import {useEffect, useState} from 'react';
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+} from 'react-router-dom';
 import {clearToken, getToken} from '../api/client.js';
 import {useCurrentUser} from '../hooks/useCurrentUser.js';
 import NotificationsPanel from './NotificationsPanel.jsx';
@@ -16,6 +23,12 @@ function initials(name) {
 
 export default function Layout() {
   const {user, loading} = useCurrentUser();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
 
   if (!getToken()) {
     return <Navigate to="/login" replace />;
@@ -30,6 +43,11 @@ export default function Layout() {
     <div className="app">
       <header className="topbar">
         <div className="container topbar-inner">
+          <button type="button" className="menu-button"
+            aria-label="Meniu" aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}>
+            &#9776;
+          </button>
           <span className="app-title">Research Resource Manager</span>
           <div className="topbar-right">
             {user && <NotificationsPanel />}
@@ -43,7 +61,7 @@ export default function Layout() {
         </div>
       </header>
       <div className="container app-body">
-        <aside className="sidebar">
+        <aside className={menuOpen ? 'sidebar sidebar-open' : 'sidebar'}>
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin" end>Dashboard</NavLink>
           )}
