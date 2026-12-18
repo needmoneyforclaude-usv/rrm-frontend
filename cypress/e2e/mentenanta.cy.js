@@ -1,24 +1,19 @@
-const RESOURCE_NAME = 'Statie de lucru RTX 4090';
+import seturi from '../fixtures/mentenanta.json';
+
 const REASON = 'Test Cypress mentenanta';
 
-function futureSlot() {
+function futureDay(index) {
   const date = new Date();
-  date.setDate(date.getDate() + 15 + Math.floor(Math.random() * 25));
+  date.setDate(date.getDate() + 15 + index * 5 +
+    Math.floor(Math.random() * 5));
   while (date.getDay() === 0 || date.getDay() === 6) {
     date.setDate(date.getDate() + 1);
   }
-  const day = [
+  return [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
-  const hour = 8 + 2 * Math.floor(Math.random() * 6);
-  const pad = (h) => String(h).padStart(2, '0');
-  return {
-    day,
-    start: `${day}T${pad(hour)}:00`,
-    end: `${day}T${pad(hour + 2)}:00`,
-  };
 }
 
 function apiLogin(email) {
@@ -30,82 +25,129 @@ function authHeader(token) {
   return {Authorization: `Bearer ${token}`};
 }
 
-describe('Mentenanta resurselor (admin)', () => {
-  const slot = futureSlot();
-  let resource;
-  let reservationId;
+function exact(text) {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+}
 
-  before(() => {
-    cy.request('/api/resources').then(({body}) => {
-      resource = body.find((r) => r.name === RESOURCE_NAME);
-      expect(resource, 'resursa de test').to.exist;
-    });
+describe('Mentenanta resurselor (admin) - mai multe seturi de date', () => {
+  seturi.forEach((set, index) => {
+    describe(`Set ${index + 1}: ${set.nume}`, () => {
+      const day = futureDay(index);
+      let resource;
+      const reservationIds = [];
 
-    apiLogin('ion@usv.ro').then((token) => {
-      cy.request({
-        method: 'POST',
-        url: '/api/reservations',
-        headers: authHeader(token),
-        body: {
-          resource_id: resource.id,
-          start_time: slot.start,
-          end_time: slot.end,
-          purpose: 'Rezervare pentru testul Cypress',
-        },
-      }).then(({body}) => {
-        reservationId = body.id;
-        expect(body.status).to.eq('PENDING');
-      });
-    });
+      before(() => {
+        cy.request('/api/resources').then(({body}) => {
+          resource = body.find((r) => r.name === set.resursa);
+          expect(resource, `resursa ${set.resursa}`).to.exist;
 
-    apiLogin('admin@usv.ro').then((token) => {
-      cy.request({
-        method: 'POST',
-        url: `/api/reservations/${reservationId}/approve`,
-        headers: authHeader(token),
-      }).its('body.status').should('eq', 'CONFIRMED');
-    });
-  });
-
-  after(() => {
-    apiLogin('admin@usv.ro').then((token) => {
-      cy.request({url: `/api/resources/${resource.id}/maintenance`,
-        headers: authHeader(token)}).then(({body}) => {
-        body.filter((m) => m.reason === REASON).forEach((m) => {
-          cy.request({method: 'DELETE', url: `/api/maintenance/${m.id}`,
-            headers: authHeader(token)});
+          set.rezervari.forEach((rez) => {
+            apiLogin(rez.lead).then((token) => {
+              cy.request({
+                method: 'POST',
+                url: '/api/reservations',
+                headers: authHeader(token),
+                body: {
+                  resource_id: resource.id,
+                  start_time: `${day}T${rez.start}`,
+                  end_time: `${day}T${rez.end}`,
+                  purpose: `Cypress set ${index + 1}`,
+                },
+              }).then(({body: created}) => {
+                reservationIds.push(created.id);
+                if (rez.aprobata) {
+                  apiLogin('admin@usv.ro').then((adminToken) => {
+                    cy.request({
+                      method: 'POST',
+                      url: `/api/reservations/${created.id}/approve`,
+                      headers: authHeader(adminToken),
+                    }).its('body.status').should('eq', 'CONFIRMED');
+                  });
+                }
+              });
+            });
+          });
         });
       });
-    });
-  });
 
-  it('anuleaza rezervarea afectata de mentenanta', () => {
-    cy.visit('/login');
-    cy.get('input[type=email]').type('admin@usv.ro');
-    cy.get('input[type=password]').type('1234');
-    cy.get('button[type=submit]').click();
-    cy.location('pathname').should('not.eq', '/login');
+      after(() => {
+        apiLogin('admin@usv.ro').then((token) => {
+          cy.request({url: `/api/resources/${resource.id}/maintenance`,
+            headers: authHeader(token)}).then(({body}) => {
+            body.filter((m) => m.reason === REASON).forEach((m) => {
+              cy.request({method: 'DELETE', url: `/api/maintenance/${m.id}`,
+                headers: authHeader(token)});
+            });
+          });
+          reservationIds.forEach((id) => {
+            cy.request({url: `/api/reservations/${id}`,
+              headers: authHeader(token)}).then(({body}) => {
+              if (['PENDING', 'CONFIRMED'].includes(body.status)) {
+                cy.request({method: 'POST',
+                  url: `/api/reservations/${id}/cancel`,
+                  headers: authHeader(token), body: {}});
+              }
+            });
+          });
+        });
+      });
 
-    cy.visit('/admin/maintenance');
-    cy.contains('tr', RESOURCE_NAME)
-        .contains('button', 'Seteaza mentenanta')
-        .click();
+      it(set.asteptat.invalid ?
+          'nu permite salvarea' :
+          `anuleaza ${set.asteptat.afectate} rezervare(i)`, () => {
+        cy.visit('/login');
+        cy.get('input[type=email]').type('admin@usv.ro');
+        cy.get('input[type=password]').type('1234');
+        cy.get('button[type=submit]').click();
+        cy.location('pathname').should('not.eq', '/login');
 
-    cy.get('.dialog').within(() => {
-      cy.get('input[type=datetime-local]').eq(0).type(`${slot.day}T08:00`);
-      cy.get('input[type=datetime-local]').eq(1).type(`${slot.day}T20:00`);
-      cy.get('input[type=text]').type(REASON);
-      cy.get('.affected-warning').should('contain', '1');
-      cy.contains('button', 'Salveaza si anuleaza').click();
-    });
+        cy.visit('/admin/maintenance');
+        cy.contains('td', exact(set.resursa)).parents('tr')
+            .contains('button', 'Seteaza mentenanta')
+            .click();
 
-    cy.get('.dialog').should('not.exist');
+        cy.get('.dialog').within(() => {
+          cy.get('input[type=datetime-local]').eq(0)
+              .type(`${day}T${set.mentenanta.start}`);
+          cy.get('input[type=datetime-local]').eq(1)
+              .type(`${day}T${set.mentenanta.end}`);
+          cy.get('input[type=text]').type(REASON);
 
-    apiLogin('admin@usv.ro').then((token) => {
-      cy.request({
-        url: `/api/reservations/${reservationId}`,
-        headers: authHeader(token),
-      }).its('body.status').should('eq', 'CANCELLED');
+          if (set.asteptat.invalid) {
+            cy.get('button[type=submit]').should('be.disabled');
+            cy.contains('button', 'Renunta').click();
+            return;
+          }
+          if (set.asteptat.afectate === 0) {
+            cy.get('.affected').should('contain', 'Nicio rezervare');
+            cy.get('button[type=submit]').should('have.text', 'Salveaza');
+          } else {
+            cy.get('.affected-warning')
+                .should('contain', `${set.asteptat.afectate} rezerv`);
+            cy.get('button[type=submit]')
+                .should('have.text', 'Salveaza si anuleaza');
+          }
+          cy.get('button[type=submit]').click();
+        });
+
+        cy.get('.dialog').should('not.exist');
+
+        apiLogin('admin@usv.ro').then((token) => {
+          cy.request({url: `/api/resources/${resource.id}/maintenance`,
+            headers: authHeader(token)}).then(({body}) => {
+            const saved = body.filter((m) => m.reason === REASON);
+            expect(saved, 'mentenanta salvata')
+                .to.have.length(set.asteptat.invalid ? 0 : 1);
+          });
+          (set.asteptat.stari || []).forEach((stare, i) => {
+            cy.wrap(null).then(() => {
+              cy.request({url: `/api/reservations/${reservationIds[i]}`,
+                headers: authHeader(token)})
+                  .its('body.status').should('eq', stare);
+            });
+          });
+        });
+      });
     });
   });
 });

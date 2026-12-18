@@ -40,3 +40,5 @@ npm run test:e2e
 ```
 
 or open the Cypress UI with `npm run cy:open`.
+
+The maintenance test (`cypress/e2e/mentenanta.cy.js`) runs once for every data set in `cypress/fixtures/mentenanta.json`. To test another case, add an object to that file: the resource, the reservations to create (Team Lead, hours, approved or not), the maintenance interval and the expected result (how many reservations are cancelled and the final status of each one, or `"invalid": true`).
