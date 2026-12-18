@@ -3,7 +3,7 @@ const REASON = 'Test Cypress mentenanta';
 
 function futureSlot() {
   const date = new Date();
-  date.setDate(date.getDate() + 21 + Math.floor(Math.random() * 60));
+  date.setDate(date.getDate() + 15 + Math.floor(Math.random() * 25));
   while (date.getDay() === 0 || date.getDay() === 6) {
     date.setDate(date.getDate() + 1);
   }
