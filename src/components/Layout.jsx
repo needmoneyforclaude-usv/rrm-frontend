@@ -63,6 +63,9 @@ export default function Layout() {
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin/maintenance">Gestionare resurse</NavLink>
           )}
+          {user?.role === 'ADMIN' && (
+            <NavLink to="/admin/users">Utilizatori</NavLink>
+          )}
           <NavLink to="/profile">Profilul meu</NavLink>
           <button type="button" className="sidebar-link"
             onClick={handleLogout}>

@@ -4,6 +4,7 @@ import AdminCalendarPage from './pages/AdminCalendarPage.jsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import AdminMaintenancePage from './pages/AdminMaintenancePage.jsx';
 import AdminRequestsPage from './pages/AdminRequestsPage.jsx';
+import AdminUsersPage from './pages/AdminUsersPage.jsx';
 import AdminReservationsPage from './pages/AdminReservationsPage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -33,6 +34,7 @@ export default function App() {
             path="/admin/reservations"
             element={<AdminReservationsPage />}
           />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route
             path="/admin/maintenance"
             element={<AdminMaintenancePage />}
