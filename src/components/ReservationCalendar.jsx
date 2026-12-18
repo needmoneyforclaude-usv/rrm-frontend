@@ -9,6 +9,7 @@ const STATUS_LABELS = {
   BOOKED: 'Ocupat',
   TEAM: 'Echipa ta',
   REQUESTED: 'Cerere trimisa',
+  TOO_FAR: 'Indisponibil',
   MAINTENANCE: 'Mentenanta',
   PAST: '-',
 };
