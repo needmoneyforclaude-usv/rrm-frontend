@@ -10,15 +10,17 @@ import seturi from '../fixtures/mentenanta.json';
 const REASON = 'Test Cypress mentenanta';
 
 /**
- * O zi lucratoare de peste cateva saptamani, diferita pentru fiecare set,
+ * O zi lucratoare din urmatoarele 7-40 de zile, diferita pentru fiecare set,
  * ca seturile sa nu se loveasca intre ele sau de rezervarile existente.
+ * Ziua trebuie sa ramana in fereastra de rezervare din NEED-47
+ * (minim 14 zile pentru orice echipa, 49 pentru echipa lui Ion).
  * @param {number} index pozitia setului de date
  * @return {string} data in formatul AAAA-LL-ZZ
  */
 function futureDay(index) {
   const date = new Date();
-  date.setDate(date.getDate() + 30 + index * 7 +
-    Math.floor(Math.random() * 120));
+  date.setDate(date.getDate() + 7 + index * 5 +
+    Math.floor(Math.random() * 6));
   while (date.getDay() === 0 || date.getDay() === 6) {
     date.setDate(date.getDate() + 1);
   }
