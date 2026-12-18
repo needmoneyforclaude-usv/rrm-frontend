@@ -1,11 +1,24 @@
+/**
+ * NEED-65 / NEED-90: adminul seteaza o perioada de mentenanta, iar
+ * rezervarile din interval trebuie anulate. Testul ruleaza pe fiecare set de
+ * date din cypress/fixtures/mentenanta.json.
+ *
+ * Datele de test: utilizatorii din RRM.sql (parola 1234).
+ */
 import seturi from '../fixtures/mentenanta.json';
 
 const REASON = 'Test Cypress mentenanta';
 
+/**
+ * O zi lucratoare de peste cateva saptamani, diferita pentru fiecare set,
+ * ca seturile sa nu se loveasca intre ele sau de rezervarile existente.
+ * @param {number} index pozitia setului de date
+ * @return {string} data in formatul AAAA-LL-ZZ
+ */
 function futureDay(index) {
   const date = new Date();
-  date.setDate(date.getDate() + 15 + index * 5 +
-    Math.floor(Math.random() * 5));
+  date.setDate(date.getDate() + 30 + index * 7 +
+    Math.floor(Math.random() * 120));
   while (date.getDay() === 0 || date.getDay() === 6) {
     date.setDate(date.getDate() + 1);
   }
@@ -16,15 +29,27 @@ function futureDay(index) {
   ].join('-');
 }
 
+/**
+ * @param {string} email
+ * @return {!Cypress.Chainable<string>} tokenul JWT
+ */
 function apiLogin(email) {
   return cy.request('POST', '/api/auth/login', {email, password: '1234'})
       .its('body.token');
 }
 
+/**
+ * @param {string} token
+ * @return {!Object} header-ul Authorization
+ */
 function authHeader(token) {
   return {Authorization: `Bearer ${token}`};
 }
 
+/**
+ * @param {string} text
+ * @return {!RegExp} potrivire exacta (ex. "Brat robotic UR5", nu "UR5e")
+ */
 function exact(text) {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 }
@@ -79,6 +104,7 @@ describe('Mentenanta resurselor (admin) - mai multe seturi de date', () => {
                 headers: authHeader(token)});
             });
           });
+          // rezervarile care au ramas active nu raman in baza
           reservationIds.forEach((id) => {
             cy.request({url: `/api/reservations/${id}`,
               headers: authHeader(token)}).then(({body}) => {
